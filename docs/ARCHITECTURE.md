@@ -36,7 +36,7 @@ main.rs (clap)  →  journal::open_db(optional path)  →  Journal { Connection 
 
 ### Search (`search`)
 
-- **In-memory filter** after `list_slice(None)`: loads all rows, then keeps entries where `fuzzy_match` holds for **location or activity** only (**notes are never searched**).
+- **In-memory filter** after `list_slice(None)`: loads all rows, then keeps entries where `fuzzy_match` holds for **location, activity, or note text**.
 - **Fuzzy** means case-insensitive **ordered subsequence**: query characters must appear in order in the haystack, not necessarily adjacent. Implemented in `fuzzy_match` in `journal/mod.rs`.
 
 ### Errors

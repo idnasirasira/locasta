@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::process;
 
 use anyhow::Result;
+use chrono::{DateTime, Local, LocalResult, NaiveDate, NaiveDateTime, TimeZone};
 use clap::{Parser, Subcommand, ValueEnum};
 use colored::Colorize;
 use locasta::journal::{entries_to_json, open_db, Activity, Entry, Journal, Location};
@@ -41,11 +42,17 @@ enum Commands {
         /// Maximum number of entries (most recent first)
         #[arg(long)]
         limit: Option<usize>,
+        /// Include entries at/after this date or timestamp (YYYY-MM-DD or RFC3339)
+        #[arg(long)]
+        since: Option<String>,
+        /// Include entries at/before this date or timestamp (YYYY-MM-DD or RFC3339)
+        #[arg(long)]
+        until: Option<String>,
         /// Output format for scripting or terminal viewing
         #[arg(long, value_enum, default_value_t = OutputFormat::Table)]
         format: OutputFormat,
     },
-    /// Fuzzy search location and activity (notes are not searched)
+    /// Fuzzy search location, activity, and notes
     Search {
         /// Text to match as an ordered subsequence (case-insensitive)
         query: String,
@@ -206,8 +213,13 @@ fn run_journal(journal: &mut Journal, cmd: Commands) -> Result<()> {
                 entry.location.to_string().cyan()
             );
         }
-        Commands::List { limit, format } => {
-            render_list(journal, limit, format)?;
+        Commands::List {
+            limit,
+            since,
+            until,
+            format,
+        } => {
+            render_list(journal, limit, since.as_deref(), until.as_deref(), format)?;
         }
         Commands::Search { query, format } => {
             let hits = journal.search(&query)?;
@@ -279,8 +291,58 @@ fn list_row_from_entry(e: &Entry) -> ListRow {
     }
 }
 
-fn render_list(journal: &Journal, limit: Option<usize>, format: OutputFormat) -> Result<()> {
-    let entries = journal.list_slice(limit)?;
+fn parse_bound(input: Option<&str>, is_until: bool) -> Result<Option<String>> {
+    let Some(raw) = input else {
+        return Ok(None);
+    };
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Ok(None);
+    }
+
+    if let Ok(dt) = DateTime::parse_from_rfc3339(raw) {
+        return Ok(Some(dt.with_timezone(&Local).to_rfc3339()));
+    }
+
+    if let Ok(date) = NaiveDate::parse_from_str(raw, "%Y-%m-%d") {
+        let hms = if is_until { (23, 59, 59) } else { (0, 0, 0) };
+        let naive: NaiveDateTime = date
+            .and_hms_opt(hms.0, hms.1, hms.2)
+            .ok_or_else(|| anyhow::anyhow!("Invalid date boundary {:?}.", raw))?;
+        let local_dt = match Local.from_local_datetime(&naive) {
+            LocalResult::Single(v) => v,
+            LocalResult::Ambiguous(early, _) => early,
+            LocalResult::None => {
+                anyhow::bail!(
+                    "Date {:?} cannot be represented in your local timezone.",
+                    raw
+                )
+            }
+        };
+        return Ok(Some(local_dt.to_rfc3339()));
+    }
+
+    anyhow::bail!(
+        "Invalid --{} value {:?}. Use YYYY-MM-DD or RFC3339 (e.g. 2026-04-20T15:00:00+07:00).",
+        if is_until { "until" } else { "since" },
+        raw
+    );
+}
+
+fn render_list(
+    journal: &Journal,
+    limit: Option<usize>,
+    since: Option<&str>,
+    until: Option<&str>,
+    format: OutputFormat,
+) -> Result<()> {
+    let since_rfc3339 = parse_bound(since, false)?;
+    let until_rfc3339 = parse_bound(until, true)?;
+    let entries = journal.list_between(
+        since_rfc3339.as_deref(),
+        until_rfc3339.as_deref(),
+        limit,
+    )?;
     match format {
         OutputFormat::Json => {
             println!("{}", entries_to_json(&entries)?);

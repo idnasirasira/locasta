@@ -34,6 +34,8 @@ locasta add "Deep work" --at "Home office" --note "Rust project"
 ```bash
 locasta list
 locasta list --limit 10
+locasta list --since 2026-04-01 --until 2026-04-30
+locasta list --since 2026-04-27T08:00:00+07:00
 locasta list --format json
 ```
 
@@ -43,7 +45,7 @@ locasta list --format json
 locasta show a1b2c3d4
 ```
 
-**Search** (fuzzy match on location and activity; **notes are not included**):
+**Search** (fuzzy match on location, activity, and notes):
 
 ```bash
 locasta search cafe

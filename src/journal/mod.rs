@@ -161,7 +161,131 @@ impl Journal {
         }
     }
 
-    /// Fuzzy match on location and activity text only (notes are not searched).
+    /// Lists entries newest-first within `[since, until]` (RFC3339 strings), optionally capped.
+    pub fn list_between(
+        &self,
+        since_rfc3339: Option<&str>,
+        until_rfc3339: Option<&str>,
+        limit: Option<usize>,
+    ) -> Result<Vec<Entry>> {
+        let mut out = match limit {
+            Some(lim) => Vec::with_capacity(lim),
+            None => Vec::new(),
+        };
+
+        match (since_rfc3339, until_rfc3339, limit) {
+            (Some(since), Some(until), Some(lim)) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, timestamp_rfc3339, location, activity, notes \
+                         FROM entries \
+                         WHERE timestamp_rfc3339 >= ?1 AND timestamp_rfc3339 <= ?2 \
+                         ORDER BY timestamp_rfc3339 DESC \
+                         LIMIT ?3",
+                    )
+                    .context("Failed to prepare range list query.")?;
+                let iter = stmt
+                    .query_map(params![since, until, lim as i64], map_row)
+                    .context("Failed to run range list query.")?;
+                for row in iter {
+                    out.push(row.context("Failed to read a row while listing range entries.")?);
+                }
+            }
+            (Some(since), Some(until), None) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, timestamp_rfc3339, location, activity, notes \
+                         FROM entries \
+                         WHERE timestamp_rfc3339 >= ?1 AND timestamp_rfc3339 <= ?2 \
+                         ORDER BY timestamp_rfc3339 DESC",
+                    )
+                    .context("Failed to prepare range list query.")?;
+                let iter = stmt
+                    .query_map(params![since, until], map_row)
+                    .context("Failed to run range list query.")?;
+                for row in iter {
+                    out.push(row.context("Failed to read a row while listing range entries.")?);
+                }
+            }
+            (Some(since), None, Some(lim)) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, timestamp_rfc3339, location, activity, notes \
+                         FROM entries \
+                         WHERE timestamp_rfc3339 >= ?1 \
+                         ORDER BY timestamp_rfc3339 DESC \
+                         LIMIT ?2",
+                    )
+                    .context("Failed to prepare range list query.")?;
+                let iter = stmt
+                    .query_map(params![since, lim as i64], map_row)
+                    .context("Failed to run range list query.")?;
+                for row in iter {
+                    out.push(row.context("Failed to read a row while listing range entries.")?);
+                }
+            }
+            (Some(since), None, None) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, timestamp_rfc3339, location, activity, notes \
+                         FROM entries \
+                         WHERE timestamp_rfc3339 >= ?1 \
+                         ORDER BY timestamp_rfc3339 DESC",
+                    )
+                    .context("Failed to prepare range list query.")?;
+                let iter = stmt
+                    .query_map(params![since], map_row)
+                    .context("Failed to run range list query.")?;
+                for row in iter {
+                    out.push(row.context("Failed to read a row while listing range entries.")?);
+                }
+            }
+            (None, Some(until), Some(lim)) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, timestamp_rfc3339, location, activity, notes \
+                         FROM entries \
+                         WHERE timestamp_rfc3339 <= ?1 \
+                         ORDER BY timestamp_rfc3339 DESC \
+                         LIMIT ?2",
+                    )
+                    .context("Failed to prepare range list query.")?;
+                let iter = stmt
+                    .query_map(params![until, lim as i64], map_row)
+                    .context("Failed to run range list query.")?;
+                for row in iter {
+                    out.push(row.context("Failed to read a row while listing range entries.")?);
+                }
+            }
+            (None, Some(until), None) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(
+                        "SELECT id, timestamp_rfc3339, location, activity, notes \
+                         FROM entries \
+                         WHERE timestamp_rfc3339 <= ?1 \
+                         ORDER BY timestamp_rfc3339 DESC",
+                    )
+                    .context("Failed to prepare range list query.")?;
+                let iter = stmt
+                    .query_map(params![until], map_row)
+                    .context("Failed to run range list query.")?;
+                for row in iter {
+                    out.push(row.context("Failed to read a row while listing range entries.")?);
+                }
+            }
+            (None, None, _) => return self.list_slice(limit),
+        }
+
+        Ok(out)
+    }
+
+    /// Fuzzy match on location, activity, and note text.
     /// Matching is case-insensitive ordered subsequence; see `fuzzy_match` in this module.
     pub fn search(&self, query: &str) -> Result<Vec<Entry>> {
         let q = query.trim();
@@ -171,7 +295,12 @@ impl Journal {
         }
         let mut out = Vec::with_capacity(all.len());
         for e in all {
-            if fuzzy_match(e.location.as_ref(), q) || fuzzy_match(e.activity.as_ref(), q) {
+            if fuzzy_match(e.location.as_ref(), q)
+                || fuzzy_match(e.activity.as_ref(), q)
+                || e.notes
+                    .as_deref()
+                    .is_some_and(|n| fuzzy_match(n, q))
+            {
                 out.push(e);
             }
         }
@@ -344,6 +473,20 @@ mod tests {
     }
 
     #[test]
+    fn search_includes_notes() {
+        let mut j = memory_journal();
+        j.add(
+            Activity::new("Planning"),
+            Location::new("Home"),
+            Some("follow up with finance".into()),
+        )
+        .unwrap();
+        let hits = j.search("fupfin").unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].activity.as_ref(), "Planning");
+    }
+
+    #[test]
     fn add_list_delete_roundtrip() {
         let mut j = memory_journal();
         j.add(Activity::new("Reading"), Location::new("Library"), Some("notes".into()))
@@ -381,6 +524,45 @@ mod tests {
         assert_eq!(parsed.as_array().unwrap().len(), 1);
         assert_eq!(parsed[0]["activity"], "A");
         assert_eq!(parsed[0]["location"], "L");
+    }
+
+    #[test]
+    fn list_between_filters_rfc3339_bounds() {
+        let j = memory_journal();
+        j.conn
+            .execute(
+                "INSERT INTO entries (id, timestamp_rfc3339, location, activity, notes) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    Uuid::new_v4().to_string(),
+                    "2026-04-10T08:00:00+00:00",
+                    "Office",
+                    "Focus",
+                    Option::<String>::None,
+                ],
+            )
+            .unwrap();
+        j.conn
+            .execute(
+                "INSERT INTO entries (id, timestamp_rfc3339, location, activity, notes) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    Uuid::new_v4().to_string(),
+                    "2026-04-20T08:00:00+00:00",
+                    "Cafe",
+                    "Write",
+                    Option::<String>::None,
+                ],
+            )
+            .unwrap();
+
+        let entries = j
+            .list_between(
+                Some("2026-04-15T00:00:00+00:00"),
+                Some("2026-04-30T00:00:00+00:00"),
+                None,
+            )
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].activity.as_ref(), "Write");
     }
 
     #[test]

@@ -9,10 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `locasta self check` / `self upgrade`: compare this binary to the latest **GitHub Release** (public API); `upgrade` prints install hints only (no auto binary replace).
-- Library module `src/update.rs`: `fetch_latest_release`, `check_latest_release`, GitHub URL parsing; deps `ureq`, `semver`.
-- `Cargo.toml` `[package] repository` for the GitHub repo used by `self` commands.
 - `list` and `search` now accept `--format table|json` for script-friendly output.
+- `list` now supports date/timestamp ranges with `--since` and `--until` (YYYY-MM-DD or RFC3339).
+- `search` now also matches note text (in addition to location and activity).
 
 ## [0.2.0] — 2026-04-28
 
@@ -20,7 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Developer documentation: `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and this changelog.
 - CLI: `show` (full entry including note), `export` (pretty JSON to stdout).
+- `locasta self check` / `self upgrade`: compare this binary to the latest **GitHub Release** (public API); `upgrade` prints install hints only (no auto binary replace).
 - Optional database path: global `--db` and env `LOCASTA_DB` via `journal::open_db`.
+- `Cargo.toml` `[package] repository` for the GitHub repo used by `self` commands.
+- Library module `src/update.rs`: `fetch_latest_release`, `check_latest_release`, GitHub URL parsing; deps `ureq`, `semver`.
 - `Journal::get_by_id`, shared ID resolution for get/delete, and `journal::entries_to_json`.
 - List/search table includes a **Note** column (long notes truncated for layout).
 
