@@ -21,7 +21,7 @@ main.rs (clap)  →  journal::open_db(optional path)  →  Journal { Connection 
 | Path | Role |
 |------|------|
 | [`src/lib.rs`](../src/lib.rs) | Exposes `journal` and `update` for tests and embedding. |
-| [`src/main.rs`](../src/main.rs) | CLI: `Cli` / `Commands`, `self` (no DB), table output (`tabled`, `colored`). |
+| [`src/main.rs`](../src/main.rs) | CLI: `Cli` / `Commands`, `self` and `completions` (no DB), table output (`tabled`, `colored`). |
 | [`src/update.rs`](../src/update.rs) | GitHub `releases/latest`, semver compare, `repository` URL → owner/repo. |
 | [`journal/mod.rs`](../src/journal/mod.rs) | `Journal`, SQL, `fuzzy_match`, row mapping. |
 | [`journal/entry.rs`](../src/journal/entry.rs) | `Entry`, `Location`, `Activity` newtypes, `short_id()`. |

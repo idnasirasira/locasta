@@ -3,7 +3,8 @@ use std::process;
 
 use anyhow::Result;
 use chrono::{DateTime, Local, LocalResult, NaiveDate, NaiveDateTime, TimeZone};
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+use clap_complete::Shell as CompletionShell;
 use colored::Colorize;
 use locasta::journal::{entries_to_json, open_db, Activity, Entry, Journal, Location};
 use locasta::update::{check_latest_release, ReleaseStatus};
@@ -74,6 +75,11 @@ enum Commands {
     /// Check for updates using GitHub Releases (see Cargo.toml `repository`)
     #[command(name = "self", subcommand)]
     SelfManage(SelfManageCmd),
+    /// Generate shell completion script to stdout
+    Completions {
+        #[arg(value_enum)]
+        shell: CompletionShell,
+    },
 }
 
 #[derive(Subcommand)]
@@ -117,11 +123,19 @@ fn run() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
         Commands::SelfManage(sub) => self_manage(sub),
+        Commands::Completions { shell } => print_completions(shell),
         cmd => {
             let mut journal = open_db(cli.db)?;
             run_journal(&mut journal, cmd)
         }
     }
+}
+
+fn print_completions(shell: CompletionShell) -> Result<()> {
+    let mut cmd = Cli::command();
+    let bin = cmd.get_name().to_string();
+    clap_complete::generate(shell, &mut cmd, bin, &mut std::io::stdout());
+    Ok(())
 }
 
 fn self_manage(cmd: SelfManageCmd) -> Result<()> {
@@ -199,6 +213,9 @@ fn run_journal(journal: &mut Journal, cmd: Commands) -> Result<()> {
     match cmd {
         Commands::SelfManage(_) => {
             unreachable!("self commands are handled before opening the database")
+        }
+        Commands::Completions { .. } => {
+            unreachable!("completion generation is handled before opening the database")
         }
         Commands::Add {
             activity,

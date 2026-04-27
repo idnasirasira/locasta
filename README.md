@@ -72,9 +72,16 @@ locasta self check
 locasta self upgrade
 ```
 
+**Generate shell completions** to stdout:
+
+```bash
+locasta completions bash
+locasta completions zsh > ~/.zsh/completions/_locasta
+```
+
 ## Stack
 
-Rust, `clap`, `chrono`, `uuid`, `rusqlite`, `serde`, `serde_json`, `semver`, `ureq`, `tabled`, `anyhow`, `directories`, `colored`.
+Rust, `clap`, `clap_complete`, `chrono`, `uuid`, `rusqlite`, `serde`, `serde_json`, `semver`, `ureq`, `tabled`, `anyhow`, `directories`, `colored`.
 
 ## Developer docs
 

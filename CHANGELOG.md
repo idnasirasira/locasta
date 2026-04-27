@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `list` and `search` now accept `--format table|json` for script-friendly output.
 - `list` now supports date/timestamp ranges with `--since` and `--until` (YYYY-MM-DD or RFC3339).
 - `search` now also matches note text (in addition to location and activity).
+- `locasta completions <shell>` outputs completion scripts (bash, zsh, fish, powershell, elvish).
 
 ## [0.2.0] — 2026-04-28
 
