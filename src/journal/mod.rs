@@ -11,7 +11,7 @@ use std::path::Path;
 use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Local};
 use rusqlite::{params, Connection, OptionalExtension};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 const CREATE_ENTRIES_SQL: &str = "
@@ -27,6 +27,15 @@ CREATE TABLE IF NOT EXISTS entries (
 /// SQLite-backed journal using a single connection (appropriate for this CLI).
 pub struct Journal {
     conn: Connection,
+}
+
+#[derive(Debug, Deserialize)]
+struct ImportRow {
+    id: String,
+    timestamp: String,
+    location: String,
+    activity: String,
+    notes: Option<String>,
 }
 
 impl Journal {
@@ -103,6 +112,51 @@ impl Journal {
             bail!("Insert did not affect exactly one row (got {}).", rows);
         }
         Ok(entry)
+    }
+
+    /// Imports entries from an `export`-compatible JSON array.
+    ///
+    /// When `replace` is true, existing rows are deleted first.
+    /// Returns number of imported rows.
+    pub fn import_json(&mut self, json: &str, replace: bool) -> Result<usize> {
+        let rows: Vec<ImportRow> =
+            serde_json::from_str(json).context("Import JSON must be an array of entries.")?;
+
+        let tx = self
+            .conn
+            .transaction()
+            .context("Failed to start import transaction.")?;
+        if replace {
+            tx.execute("DELETE FROM entries", [])
+                .context("Failed to clear entries before replace import.")?;
+        }
+
+        let mut imported = 0usize;
+        for row in rows {
+            let id = Uuid::parse_str(&row.id)
+                .with_context(|| format!("Invalid import id {:?}.", row.id))?
+                .to_string();
+            let ts = DateTime::parse_from_rfc3339(&row.timestamp)
+                .with_context(|| format!("Invalid import timestamp {:?}.", row.timestamp))?
+                .to_rfc3339();
+            if row.location.trim().is_empty() {
+                bail!("Import row with id {} has empty location.", id);
+            }
+            if row.activity.trim().is_empty() {
+                bail!("Import row with id {} has empty activity.", id);
+            }
+
+            tx.execute(
+                "INSERT OR REPLACE INTO entries (id, timestamp_rfc3339, location, activity, notes) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![id, ts, row.location, row.activity, row.notes],
+            )
+            .context("Failed to write imported entry.")?;
+            imported += 1;
+        }
+
+        tx.commit()
+            .context("Failed to commit import transaction.")?;
+        Ok(imported)
     }
 
     /// Lists entries newest-first, optionally capped at `limit` rows.
@@ -563,6 +617,34 @@ mod tests {
             .unwrap();
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].activity.as_ref(), "Write");
+    }
+
+    #[test]
+    fn import_json_merge_and_replace() {
+        let mut j = memory_journal();
+        j.add(Activity::new("Existing"), Location::new("Desk"), None)
+            .unwrap();
+
+        let payload = serde_json::json!([
+            {
+                "id": Uuid::new_v4().to_string(),
+                "timestamp": "2026-04-20T08:00:00+00:00",
+                "location": "Cafe",
+                "activity": "Write",
+                "notes": "draft"
+            }
+        ])
+        .to_string();
+
+        let merged = j.import_json(&payload, false).unwrap();
+        assert_eq!(merged, 1);
+        assert_eq!(j.list_slice(None).unwrap().len(), 2);
+
+        let replaced = j.import_json(&payload, true).unwrap();
+        assert_eq!(replaced, 1);
+        let list = j.list_slice(None).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].activity.as_ref(), "Write");
     }
 
     #[test]

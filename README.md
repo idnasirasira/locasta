@@ -58,6 +58,14 @@ locasta search cafe --format json
 locasta export > backup.json
 ```
 
+**Import** from an export-compatible JSON file:
+
+```bash
+locasta import backup.json
+locasta import backup.json --replace
+cat backup.json | locasta import -
+```
+
 **Delete** by short ID (first 8 hex digits) or full UUID:
 
 ```bash

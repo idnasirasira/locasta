@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `search` now also matches note text (in addition to location and activity).
 - `locasta completions <shell>` outputs completion scripts (bash, zsh, fish, powershell, elvish).
 - Integration tests in `tests/cli_smoke.rs` for core CLI flow and `self check` guidance.
+- `import <file|-> [--replace]` restores export-compatible JSON into SQLite (merge-by-id or replace-all).
 
 ## [0.2.0] — 2026-04-28
 

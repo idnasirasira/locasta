@@ -7,7 +7,7 @@ Locasta is a small Rust CLI with a library crate (`src/lib.rs`) and a binary (`s
 ```text
 main.rs (clap)  →  journal::open_db(optional path)  →  Journal { Connection }
                          ↓
-              add / list_slice / search / get_by_id / delete_by_id / entries_to_json
+              add / list_slice / search / get_by_id / delete_by_id / entries_to_json / import_json
                          ↓
               SQLite file: locasta.db by default, or `--db` / `LOCASTA_DB`
 ```

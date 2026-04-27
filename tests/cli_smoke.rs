@@ -127,3 +127,86 @@ fn self_check_without_release_fails_with_guidance() {
         );
     }
 }
+
+#[test]
+fn import_json_replace_restores_export() {
+    let db = test_db_path("import");
+    let backup = std::env::temp_dir().join(format!(
+        "locasta_cli_import_{}_{}.json",
+        std::process::id(),
+        uuid::Uuid::new_v4().simple()
+    ));
+
+    locasta_cmd()
+        .arg("--db")
+        .arg(&db)
+        .arg("add")
+        .arg("Draft plan")
+        .arg("--at")
+        .arg("Home")
+        .arg("--note")
+        .arg("first copy")
+        .assert()
+        .success();
+
+    let exported = locasta_cmd()
+        .arg("--db")
+        .arg(&db)
+        .arg("export")
+        .output()
+        .expect("export should run");
+    assert!(exported.status.success());
+    std::fs::write(&backup, &exported.stdout).expect("should write backup json");
+
+    locasta_cmd()
+        .arg("--db")
+        .arg(&db)
+        .arg("delete")
+        .arg(
+            &{
+                let list = locasta_cmd()
+                    .arg("--db")
+                    .arg(&db)
+                    .arg("list")
+                    .arg("--format")
+                    .arg("json")
+                    .output()
+                    .expect("list should run");
+                let parsed: serde_json::Value =
+                    serde_json::from_slice(&list.stdout).expect("list json should parse");
+                parsed
+                    .as_array()
+                    .and_then(|arr| arr.first())
+                    .and_then(|e| e.get("id"))
+                    .and_then(|id| id.as_str())
+                    .map(|id| id.chars().filter(|c| *c != '-').take(8).collect::<String>())
+                    .expect("id should exist")
+            },
+        )
+        .assert()
+        .success();
+
+    locasta_cmd()
+        .arg("--db")
+        .arg(&db)
+        .arg("import")
+        .arg(&backup)
+        .arg("--replace")
+        .assert()
+        .success()
+        .stdout(contains("Imported 1 entry."));
+
+    locasta_cmd()
+        .arg("--db")
+        .arg(&db)
+        .arg("search")
+        .arg("first copy")
+        .arg("--format")
+        .arg("json")
+        .assert()
+        .success()
+        .stdout(contains("\"activity\": \"Draft plan\""));
+
+    let _ = std::fs::remove_file(db);
+    let _ = std::fs::remove_file(backup);
+}

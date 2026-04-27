@@ -16,7 +16,6 @@ Pick work from **P1** first unless you have a strong reason not to.
 
 ### P1 — Next
 
-- **Import JSON** — Restore from `export` JSON; decide **replace-all vs merge** and validate shape/version up front.
 
 ### P2 — Soon
 
@@ -36,6 +35,7 @@ Pick work from **P1** first unless you have a strong reason not to.
 - **`locasta self check` / `self upgrade`** — GitHub Releases latest vs current semver; hints only (no binary self-replace).
 - **`locasta completions <shell>`** — generate completion scripts to stdout via `clap_complete`.
 - **Integration tests** — `tests/cli_smoke.rs` with `assert_cmd` + `predicates` for end-to-end CLI flows.
+- **Import JSON** — `locasta import <file|->` with merge-by-id default and optional `--replace`.
 - **Machine-readable list/search** — `--format table|json` for script-friendly output.
 - **Time-range list** — `list --since` / `--until` with YYYY-MM-DD or RFC3339 parsing.
 - **Search includes notes** — fuzzy search now matches location, activity, and note text.

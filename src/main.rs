@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 use std::process;
+use std::io::Read;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use chrono::{DateTime, Local, LocalResult, NaiveDate, NaiveDateTime, TimeZone};
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use clap_complete::Shell as CompletionShell;
@@ -68,6 +69,14 @@ enum Commands {
     },
     /// Export all entries as pretty JSON to stdout (newest first)
     Export,
+    /// Import entries from an export-compatible JSON file (`-` reads stdin)
+    Import {
+        /// JSON file path or `-` for stdin
+        source: String,
+        /// Replace all existing entries before import
+        #[arg(long)]
+        replace: bool,
+    },
     /// Remove an entry by short or full ID
     Delete {
         id: String,
@@ -276,9 +285,28 @@ fn run_journal(journal: &mut Journal, cmd: Commands) -> Result<()> {
             journal.delete_by_id(&id)?;
             println!("{} Entry removed.", "✔".green());
         }
+        Commands::Import { source, replace } => {
+            let json = read_import_source(&source)?;
+            let n = journal.import_json(&json, replace)?;
+            println!("{} Imported {} entr{}.", "✔".green(), n, if n == 1 { "y" } else { "ies" });
+        }
     }
 
     Ok(())
+}
+
+fn read_import_source(source: &str) -> Result<String> {
+    if source == "-" {
+        let mut s = String::new();
+        std::io::stdin()
+            .read_to_string(&mut s)
+            .map_err(anyhow::Error::from)
+            .context("Failed to read import JSON from stdin.")?;
+        return Ok(s);
+    }
+    std::fs::read_to_string(source)
+        .map_err(anyhow::Error::from)
+        .with_context(|| format!("Failed to read import JSON file {}.", source))
 }
 
 fn note_cell(notes: &Option<String>) -> String {
