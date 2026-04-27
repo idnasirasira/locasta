@@ -16,13 +16,14 @@ Pick work from **P1** first unless you have a strong reason not to.
 
 ### P1 — Next
 
+- **Edit entry** — Update activity, location, note, or timestamp by ID (same ID rules as `show` / `delete`).
+- **Stats** — Optional `stats` subcommand: counts, top locations/activities, simple time histogram (read-only queries).
+- **Config file / prefs (minimal)** — Start with default `list` limit, note truncation length, and optional default output format.
 
 ### P2 — Soon
 
-- **Edit entry** — Update activity, location, note, or timestamp by ID (same ID rules as `show` / `delete`).
-- **Stats** — Optional `stats` subcommand: counts, top locations/activities, simple time histogram (read-only queries).
 - **Quick templates** — Preset labels or `add`-shortcuts (e.g. default location) via config or flags; keep scope small.
-- **Config file / prefs** — Beyond `--db` / `LOCASTA_DB`: date format, default `list` limit, truncation length for notes in tables.
+- **Config file / prefs (extended)** — Beyond minimal defaults: date format, per-command defaults, and preference migration/versioning.
 
 ### P3 — Later
 
