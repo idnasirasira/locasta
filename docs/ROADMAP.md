@@ -17,9 +17,6 @@ Pick work from **P1** first unless you have a strong reason not to.
 ### P1 — Next
 
 - **Import JSON** — Restore from `export` JSON; decide **replace-all vs merge** and validate shape/version up front.
-- **Machine-readable list/search** — e.g. `--format json` (or global output flag) for scripting without dumping the whole DB via `export`.
-- **Time-range list** — `list --since` / `--until` (ISO dates or RFC3339) in SQL so large journals stay cheap.
-- **Search includes notes** — Extend fuzzy filter to `notes`; optional SQL `WHERE` later to avoid loading all rows.
 
 ### P2 — Soon
 
@@ -39,6 +36,9 @@ Pick work from **P1** first unless you have a strong reason not to.
 - **`locasta self check` / `self upgrade`** — GitHub Releases latest vs current semver; hints only (no binary self-replace).
 - **`locasta completions <shell>`** — generate completion scripts to stdout via `clap_complete`.
 - **Integration tests** — `tests/cli_smoke.rs` with `assert_cmd` + `predicates` for end-to-end CLI flows.
+- **Machine-readable list/search** — `--format table|json` for script-friendly output.
+- **Time-range list** — `list --since` / `--until` with YYYY-MM-DD or RFC3339 parsing.
+- **Search includes notes** — fuzzy search now matches location, activity, and note text.
 - Core CRUD: add, list (limit), fuzzy search, show, delete by short or full ID.
 - JSON **export** to stdout; list/search table shows notes (truncated in grid).
 - Optional DB path: `--db`, `LOCASTA_DB`, default platform data dir.
