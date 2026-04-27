@@ -10,7 +10,10 @@ use tabled::{Table, Tabled};
 
 #[derive(Parser)]
 #[command(name = "locasta")]
-#[command(about = "Swiss-editorial location & activity journal", version)]
+#[command(
+    about = "Minimal location & activity journal for the terminal (SQLite-backed)",
+    version
+)]
 struct Cli {
     /// SQLite database file (default: platform data directory). Falls back to env `LOCASTA_DB`.
     #[arg(long, global = true, env = "LOCASTA_DB")]

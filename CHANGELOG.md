@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `docs/ROADMAP.md`: P1/P2/P3 priority legend, grouped backlog, and extra idea lines.
+- CLI `--help` tagline: drop “Swiss-editorial”; describe the tool plainly (terminal + SQLite).
 - CLI prints anyhow error chains (`{:#}`) and exits with status 1 on failure.
 - Deduplicated table row building for `list` and `search`; `add` avoids cloning strings before insert.
 - Documented that search only covers location and activity (README, `--help`, rustdoc).
