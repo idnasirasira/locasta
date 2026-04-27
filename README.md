@@ -34,6 +34,7 @@ locasta add "Deep work" --at "Home office" --note "Rust project"
 ```bash
 locasta list
 locasta list --limit 10
+locasta list --format json
 ```
 
 **Show one entry** in full (including note) by short ID or full UUID:
@@ -46,6 +47,7 @@ locasta show a1b2c3d4
 
 ```bash
 locasta search cafe
+locasta search cafe --format json
 ```
 
 **Export** all entries as pretty JSON to stdout (newest first):

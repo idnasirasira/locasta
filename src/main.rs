@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::process;
 
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use colored::Colorize;
 use locasta::journal::{entries_to_json, open_db, Activity, Entry, Journal, Location};
 use locasta::update::{check_latest_release, ReleaseStatus};
@@ -41,11 +41,17 @@ enum Commands {
         /// Maximum number of entries (most recent first)
         #[arg(long)]
         limit: Option<usize>,
+        /// Output format for scripting or terminal viewing
+        #[arg(long, value_enum, default_value_t = OutputFormat::Table)]
+        format: OutputFormat,
     },
     /// Fuzzy search location and activity (notes are not searched)
     Search {
         /// Text to match as an ordered subsequence (case-insensitive)
         query: String,
+        /// Output format for scripting or terminal viewing
+        #[arg(long, value_enum, default_value_t = OutputFormat::Table)]
+        format: OutputFormat,
     },
     /// Show one entry in full, including note, by short or full ID
     Show {
@@ -69,6 +75,12 @@ enum SelfManageCmd {
     Check,
     /// Print the release page and typical install commands (does not replace this binary)
     Upgrade,
+}
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq, ValueEnum)]
+enum OutputFormat {
+    Table,
+    Json,
 }
 
 #[derive(Tabled)]
@@ -194,15 +206,22 @@ fn run_journal(journal: &mut Journal, cmd: Commands) -> Result<()> {
                 entry.location.to_string().cyan()
             );
         }
-        Commands::List { limit } => {
-            render_list(journal, limit)?;
+        Commands::List { limit, format } => {
+            render_list(journal, limit, format)?;
         }
-        Commands::Search { query } => {
+        Commands::Search { query, format } => {
             let hits = journal.search(&query)?;
-            if hits.is_empty() {
-                println!("No entries match {:?}.", query);
-            } else {
-                print_table(hits.iter().map(list_row_from_entry).collect());
+            match format {
+                OutputFormat::Json => {
+                    println!("{}", entries_to_json(&hits)?);
+                }
+                OutputFormat::Table => {
+                    if hits.is_empty() {
+                        println!("No entries match {:?}.", query);
+                    } else {
+                        print_table(hits.iter().map(list_row_from_entry).collect());
+                    }
+                }
             }
         }
         Commands::Show { id } => {
@@ -260,14 +279,20 @@ fn list_row_from_entry(e: &Entry) -> ListRow {
     }
 }
 
-fn render_list(journal: &Journal, limit: Option<usize>) -> Result<()> {
+fn render_list(journal: &Journal, limit: Option<usize>, format: OutputFormat) -> Result<()> {
     let entries = journal.list_slice(limit)?;
-    if entries.is_empty() {
-        println!("No entries yet. Use `locasta add` to capture one.");
-        return Ok(());
+    match format {
+        OutputFormat::Json => {
+            println!("{}", entries_to_json(&entries)?);
+        }
+        OutputFormat::Table => {
+            if entries.is_empty() {
+                println!("No entries yet. Use `locasta add` to capture one.");
+                return Ok(());
+            }
+            print_table(entries.iter().map(list_row_from_entry).collect());
+        }
     }
-
-    print_table(entries.iter().map(list_row_from_entry).collect());
     Ok(())
 }
 
