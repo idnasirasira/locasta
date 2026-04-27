@@ -5,14 +5,14 @@ Locasta is a small Rust CLI with a library crate (`src/lib.rs`) and a binary (`s
 ## Data flow
 
 ```text
-main.rs (clap)  →  journal::open_default()  →  Journal { Connection }
+main.rs (clap)  →  journal::open_db(optional path)  →  Journal { Connection }
                          ↓
-              add / list_slice / search / delete_by_id
+              add / list_slice / search / get_by_id / delete_by_id / entries_to_json
                          ↓
-              SQLite file: locasta.db (see paths below)
+              SQLite file: locasta.db by default, or `--db` / `LOCASTA_DB`
 ```
 
-- **Default DB path** — [`paths.rs`](../src/journal/paths.rs): `directories::BaseDirs::data_local_dir()` + `locasta/locasta.db`. Parent dirs are created on first open.
+- **DB path** — [`paths.rs`](../src/journal/paths.rs): `open_db(None)` uses `directories::BaseDirs::data_local_dir()` + `locasta/locasta.db`. `open_db(Some(path))` uses that file; parent dirs are created on first open (except `:memory:`).
 - **Schema** — Single table `entries`: `id` (UUID text), `timestamp_rfc3339`, `location`, `activity`, `notes`. Created in `Journal::open` via `CREATE TABLE IF NOT EXISTS`.
 - **Time** — Stored as RFC 3339; loaded with `DateTime::parse_from_rfc3339` and converted to `Local` for display.
 
@@ -24,14 +24,14 @@ main.rs (clap)  →  journal::open_default()  →  Journal { Connection }
 | [`src/main.rs`](../src/main.rs) | CLI: `Cli` / `Commands`, table output (`tabled`, `colored`). |
 | [`journal/mod.rs`](../src/journal/mod.rs) | `Journal`, SQL, `fuzzy_match`, row mapping. |
 | [`journal/entry.rs`](../src/journal/entry.rs) | `Entry`, `Location`, `Activity` newtypes, `short_id()`. |
-| [`journal/paths.rs`](../src/journal/paths.rs) | `open_default()`, default path helpers. |
+| [`journal/paths.rs`](../src/journal/paths.rs) | `open_default()`, `open_db()`, path helpers. |
 
 ## Conventions
 
 ### Entry IDs
 
 - Full UUID string (with hyphens) or **short ID**: first **8** hex digits of the compact form (`Entry::short_id`), no hyphens.
-- **Delete** accepts either form. Prefix lookup strips hyphens, lowercases, and must match **exactly one** row; otherwise the user must pass the full UUID.
+- **Show, delete** accept either form. Prefix lookup strips hyphens, lowercases, and must match **exactly one** row; otherwise the user must pass the full UUID. `get_by_id` and `delete_by_id` share the same resolution rules.
 
 ### Search (`search`)
 

@@ -1,9 +1,10 @@
+use std::path::PathBuf;
 use std::process;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colored::Colorize;
-use locasta::journal::{open_default, Activity, Entry, Journal, Location};
+use locasta::journal::{entries_to_json, open_db, Activity, Entry, Journal, Location};
 use tabled::settings::{object::Rows, Alignment, Format, Modify, Padding, Style};
 use tabled::{Table, Tabled};
 
@@ -11,6 +12,9 @@ use tabled::{Table, Tabled};
 #[command(name = "locasta")]
 #[command(about = "Swiss-editorial location & activity journal", version)]
 struct Cli {
+    /// SQLite database file (default: platform data directory). Falls back to env `LOCASTA_DB`.
+    #[arg(long, global = true, env = "LOCASTA_DB")]
+    db: Option<PathBuf>,
     #[command(subcommand)]
     command: Commands,
 }
@@ -39,6 +43,13 @@ enum Commands {
         /// Text to match as an ordered subsequence (case-insensitive)
         query: String,
     },
+    /// Show one entry in full, including note, by short or full ID
+    Show {
+        /// Short ID (8 hex digits) or full UUID
+        id: String,
+    },
+    /// Export all entries as pretty JSON to stdout (newest first)
+    Export,
     /// Remove an entry by short or full ID
     Delete {
         id: String,
@@ -57,6 +68,8 @@ struct ListRow {
     location: String,
     #[tabled(rename = "Activity")]
     activity: String,
+    #[tabled(rename = "Note")]
+    note: String,
 }
 
 fn main() {
@@ -68,7 +81,7 @@ fn main() {
 
 fn run() -> Result<()> {
     let cli = Cli::parse();
-    let mut journal = open_default()?;
+    let mut journal = open_db(cli.db)?;
 
     match cli.command {
         Commands::Add {
@@ -95,6 +108,25 @@ fn run() -> Result<()> {
                 print_table(hits.iter().map(list_row_from_entry).collect());
             }
         }
+        Commands::Show { id } => {
+            let e = journal.get_by_id(&id)?;
+            println!("{} {}", "ID:".bold(), e.id);
+            println!(
+                "{} {}",
+                "When:".bold(),
+                e.timestamp.format("%Y-%m-%d %H:%M %Z")
+            );
+            println!("{} {}", "Location:".bold(), e.location);
+            println!("{} {}", "Activity:".bold(), e.activity);
+            match &e.notes {
+                Some(n) if !n.is_empty() => println!("{} {}", "Note:".bold(), n),
+                _ => println!("{} {}", "Note:".bold(), "—".dimmed()),
+            }
+        }
+        Commands::Export => {
+            let entries = journal.list_slice(None)?;
+            println!("{}", entries_to_json(&entries)?);
+        }
         Commands::Delete { id } => {
             journal.delete_by_id(&id)?;
             println!("{} Entry removed.", "✔".green());
@@ -104,6 +136,22 @@ fn run() -> Result<()> {
     Ok(())
 }
 
+fn note_cell(notes: &Option<String>) -> String {
+    const MAX_CHARS: usize = 40;
+    match notes {
+        None => "—".into(),
+        Some(s) if s.is_empty() => "—".into(),
+        Some(s) => {
+            let count = s.chars().count();
+            if count > MAX_CHARS {
+                format!("{}…", s.chars().take(MAX_CHARS).collect::<String>())
+            } else {
+                s.clone()
+            }
+        }
+    }
+}
+
 fn list_row_from_entry(e: &Entry) -> ListRow {
     ListRow {
         id: format!("{}", e.short_id().dimmed()),
@@ -111,6 +159,7 @@ fn list_row_from_entry(e: &Entry) -> ListRow {
         time: format!("{}", e.timestamp.format("%H:%M").to_string().dimmed()),
         location: format!("{}", e.location.as_ref().cyan()),
         activity: e.activity.to_string(),
+        note: note_cell(&e.notes),
     }
 }
 

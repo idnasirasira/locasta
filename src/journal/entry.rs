@@ -99,7 +99,7 @@ impl Entry {
         }
     }
 
-    /// Short hex prefix suitable for display and [`super::Journal::delete_by_id`](crate::journal::Journal::delete_by_id).
+    /// Short hex prefix suitable for display, [`Journal::get_by_id`](crate::journal::Journal::get_by_id), and [`Journal::delete_by_id`](crate::journal::Journal::delete_by_id).
     pub fn short_id(&self) -> String {
         self.id.simple().to_string()[..8].to_string()
     }

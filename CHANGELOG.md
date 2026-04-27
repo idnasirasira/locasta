@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Developer documentation: `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, and this changelog.
+- CLI: `show` (full entry including note), `export` (pretty JSON to stdout).
+- Optional database path: global `--db` and env `LOCASTA_DB` via `journal::open_db`.
+- `Journal::get_by_id`, shared ID resolution for get/delete, and `journal::entries_to_json`.
+- List/search table includes a **Note** column (long notes truncated for layout).
 
 ### Changed
 
