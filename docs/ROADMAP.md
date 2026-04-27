@@ -16,6 +16,7 @@ Pick work from **P1** first unless you have a strong reason not to.
 
 ### P1 — Next
 
+- **Automatic self-upgrade (HIGH)** — Extend `locasta self upgrade` with optional apply mode to download and replace the binary from GitHub Releases safely.
 - **Edit entry** — Update activity, location, note, or timestamp by ID (same ID rules as `show` / `delete`).
 - **Stats** — Optional `stats` subcommand: counts, top locations/activities, simple time histogram (read-only queries).
 - **Config file / prefs (minimal)** — Start with default `list` limit, note truncation length, and optional default output format.
@@ -24,6 +25,7 @@ Pick work from **P1** first unless you have a strong reason not to.
 
 - **Quick templates** — Preset labels or `add`-shortcuts (e.g. default location) via config or flags; keep scope small.
 - **Config file / prefs (extended)** — Beyond minimal defaults: date format, per-command defaults, and preference migration/versioning.
+- **Automatic self-upgrade hardening** — checksums/signatures, rollback strategy, platform-specific installer behavior, and safe permission handling.
 
 ### P3 — Later
 
