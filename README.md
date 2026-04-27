@@ -83,6 +83,14 @@ locasta completions zsh > ~/.zsh/completions/_locasta
 
 Rust, `clap`, `clap_complete`, `chrono`, `uuid`, `rusqlite`, `serde`, `serde_json`, `semver`, `ureq`, `tabled`, `anyhow`, `directories`, `colored`.
 
+## Testing
+
+```bash
+cargo test
+```
+
+The suite includes module-level unit tests plus CLI integration tests in `tests/` (using `assert_cmd` and `predicates`).
+
 ## Developer docs
 
 - [Architecture & conventions](docs/ARCHITECTURE.md) — module layout, data flow, adding a subcommand.

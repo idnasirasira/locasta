@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `list` now supports date/timestamp ranges with `--since` and `--until` (YYYY-MM-DD or RFC3339).
 - `search` now also matches note text (in addition to location and activity).
 - `locasta completions <shell>` outputs completion scripts (bash, zsh, fish, powershell, elvish).
+- Integration tests in `tests/cli_smoke.rs` for core CLI flow and `self check` guidance.
 
 ## [0.2.0] — 2026-04-28
 

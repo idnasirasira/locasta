@@ -61,7 +61,10 @@ Public items in `journal` already carry rustdoc where it matters (`Journal::open
 
 ## Tests
 
-Integration-style checks for `Journal` live in `journal/mod.rs` under `mod tests` (in-memory DB, temp dir for `open`). Run:
+- `journal/mod.rs` contains unit/integration-style checks for `Journal` (in-memory DB, temp dir for `open`).
+- `tests/cli_smoke.rs` covers end-to-end CLI behavior (`add/list/search/show/delete`, plus `self check` failure guidance).
+
+Run:
 
 ```bash
 cargo test
