@@ -1,0 +1,22 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
+
+# Debug / coverage
+*.profraw
+*.profdata
+coverage/
+lcov.info
+
+# Environment and secrets
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors / IDEs (uncomment if you prefer not to commit tool config)
+# .idea/
+# .vscode/

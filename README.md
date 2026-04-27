@@ -1,0 +1,56 @@
+# Locasta
+
+Minimal **location + activity** journal for the terminal. Data is stored in **`locasta.db`** (SQLite) under your platform data directory (via the `directories` crate): on Linux typically `~/.local/share/locasta/`, on macOS `~/Library/Application Support/locasta/`. The `entries` table is created automatically on first run.
+
+## Install
+
+From this repository:
+
+```bash
+cargo install --path .
+```
+
+Or build and run locally:
+
+```bash
+cargo build --release
+./target/release/locasta --help
+```
+
+## Usage
+
+**Add an entry** (time is captured automatically):
+
+```bash
+locasta add "Deep work" --at "Home office" --note "Rust project"
+```
+
+**List recent entries** (newest first; optional limit):
+
+```bash
+locasta list
+locasta list --limit 10
+```
+
+**Search** (fuzzy match on location and activity):
+
+```bash
+locasta search cafe
+```
+
+**Delete** by short ID (first 8 hex digits) or full UUID:
+
+```bash
+locasta delete a1b2c3d4
+locasta delete 550e8400-e29b-41d4-a716-446655440000
+```
+
+## Stack
+
+Rust, `clap`, `chrono`, `uuid`, `rusqlite`, `tabled`, `anyhow`, `directories`, `colored`.
+
+## Developer docs
+
+- [Architecture & conventions](docs/ARCHITECTURE.md) — module layout, data flow, adding a subcommand.
+- [Roadmap](docs/ROADMAP.md) — backlog ideas.
+- [Changelog](CHANGELOG.md) — release notes.
