@@ -32,7 +32,7 @@ locasta list
 locasta list --limit 10
 ```
 
-**Search** (fuzzy match on location and activity):
+**Search** (fuzzy match on location and activity; **notes are not included**):
 
 ```bash
 locasta search cafe

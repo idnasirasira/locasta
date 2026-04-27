@@ -1,7 +1,9 @@
+use std::process;
+
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colored::Colorize;
-use locasta::journal::{open_default, Activity, Journal, Location};
+use locasta::journal::{open_default, Activity, Entry, Journal, Location};
 use tabled::settings::{object::Rows, Alignment, Format, Modify, Padding, Style};
 use tabled::{Table, Tabled};
 
@@ -32,8 +34,9 @@ enum Commands {
         #[arg(long)]
         limit: Option<usize>,
     },
-    /// Fuzzy search location and activity
+    /// Fuzzy search location and activity (notes are not searched)
     Search {
+        /// Text to match as an ordered subsequence (case-insensitive)
         query: String,
     },
     /// Remove an entry by short or full ID
@@ -56,7 +59,14 @@ struct ListRow {
     activity: String,
 }
 
-fn main() -> Result<()> {
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("{e:#}");
+        process::exit(1);
+    }
+}
+
+fn run() -> Result<()> {
     let cli = Cli::parse();
     let mut journal = open_default()?;
 
@@ -66,16 +76,12 @@ fn main() -> Result<()> {
             location,
             note,
         } => {
-            journal.add(
-                Activity::new(activity.clone()),
-                Location::new(location.clone()),
-                note,
-            )?;
+            let entry = journal.add(Activity::new(activity), Location::new(location), note)?;
             println!(
                 "{} Captured: {} at {}",
                 "✔".green(),
-                activity.bold(),
-                location.cyan()
+                entry.activity.to_string().bold(),
+                entry.location.to_string().cyan()
             );
         }
         Commands::List { limit } => {
@@ -86,24 +92,7 @@ fn main() -> Result<()> {
             if hits.is_empty() {
                 println!("No entries match {:?}.", query);
             } else {
-                let cap = hits.len();
-                let mut rows = Vec::with_capacity(cap);
-                for e in &hits {
-                    rows.push(ListRow {
-                        id: format!("{}", e.short_id().dimmed()),
-                        date: format!(
-                            "{}",
-                            e.timestamp.format("%Y-%m-%d").to_string().dimmed()
-                        ),
-                        time: format!(
-                            "{}",
-                            e.timestamp.format("%H:%M").to_string().dimmed()
-                        ),
-                        location: format!("{}", e.location.as_ref().cyan()),
-                        activity: e.activity.to_string(),
-                    });
-                }
-                print_table(rows);
+                print_table(hits.iter().map(list_row_from_entry).collect());
             }
         }
         Commands::Delete { id } => {
@@ -115,26 +104,24 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+fn list_row_from_entry(e: &Entry) -> ListRow {
+    ListRow {
+        id: format!("{}", e.short_id().dimmed()),
+        date: format!("{}", e.timestamp.format("%Y-%m-%d").to_string().dimmed()),
+        time: format!("{}", e.timestamp.format("%H:%M").to_string().dimmed()),
+        location: format!("{}", e.location.as_ref().cyan()),
+        activity: e.activity.to_string(),
+    }
+}
+
 fn render_list(journal: &Journal, limit: Option<usize>) -> Result<()> {
     let entries = journal.list_slice(limit)?;
-    let cap = entries.len();
-    let mut rows = Vec::with_capacity(cap);
-    for e in &entries {
-        rows.push(ListRow {
-            id: format!("{}", e.short_id().dimmed()),
-            date: format!("{}", e.timestamp.format("%Y-%m-%d").to_string().dimmed()),
-            time: format!("{}", e.timestamp.format("%H:%M").to_string().dimmed()),
-            location: format!("{}", e.location.as_ref().cyan()),
-            activity: e.activity.to_string(),
-        });
-    }
-
-    if rows.is_empty() {
+    if entries.is_empty() {
         println!("No entries yet. Use `locasta add` to capture one.");
         return Ok(());
     }
 
-    print_table(rows);
+    print_table(entries.iter().map(list_row_from_entry).collect());
     Ok(())
 }
 

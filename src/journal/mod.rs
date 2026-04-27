@@ -82,6 +82,7 @@ impl Journal {
         location: Location,
         notes: Option<String>,
     ) -> Result<Entry> {
+        // CLI order is activity-then-location; [`Entry::new`] takes location-then-activity.
         let entry = Entry::new(location, activity, notes);
         let ts = entry.timestamp.to_rfc3339();
         let rows = self
@@ -159,7 +160,8 @@ impl Journal {
         }
     }
 
-    /// Fuzzy match on location and activity text (case-insensitive ordered subsequence; see `fuzzy_match` in this module).
+    /// Fuzzy match on location and activity text only (notes are not searched).
+    /// Matching is case-insensitive ordered subsequence; see `fuzzy_match` in this module.
     pub fn search(&self, query: &str) -> Result<Vec<Entry>> {
         let q = query.trim();
         let all = self.list_slice(None)?;
@@ -313,6 +315,6 @@ mod tests {
         }
         assert!(db.exists());
         let _j2 = Journal::open(&db).unwrap();
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).expect("should remove temp test directory");
     }
 }

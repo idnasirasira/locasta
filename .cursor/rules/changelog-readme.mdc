@@ -1,0 +1,30 @@
+---
+description: Keep CHANGELOG and README in sync when user-facing behavior or docs change; skip for internal-only work.
+alwaysApply: true
+---
+
+# Changelog & README maintenance
+
+After **user-visible** changes (CLI commands, flags, defaults, error messages users rely on, storage paths, search semantics, install/run steps), update docs in the **same change** unless the task is explicitly docs-only.
+
+## CHANGELOG.md
+
+- Edit the **`[Unreleased]`** section (Keep a Changelog style: Added / Changed / Fixed / Removed).
+- One clear bullet per notable change; match the version you are working toward.
+- **Skip** for: pure refactors, tests-only, comment-only, or non-shipping internal churn with no observable behavior change.
+
+## README.md
+
+- Update when **usage** changes: new subcommands, renamed flags, examples that are wrong, stack/deps users care about, or behavior described in Usage that is no longer true.
+- **Skip** when behavior and CLI surface are unchanged.
+
+## docs/
+
+- Touch **`docs/ARCHITECTURE.md`** when module boundaries, data flow, DB schema, or core conventions change materially.
+- **`docs/ROADMAP.md`**: optional; move or add items when you implement or drop a planned idea.
+
+## Check before finishing
+
+1. Did this change how someone runs or understands Locasta? → README and/or CHANGELOG.
+2. Did this change what maintainers need to know structurally? → `docs/ARCHITECTURE.md`.
+3. Otherwise → do not add noise to CHANGELOG/README.
