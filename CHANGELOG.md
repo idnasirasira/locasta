@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `locasta self check` / `self upgrade`: compare this binary to the latest **GitHub Release** (public API); `upgrade` prints install hints only (no auto binary replace).
+- Library module `src/update.rs`: `fetch_latest_release`, `check_latest_release`, GitHub URL parsing; deps `ureq`, `semver`.
+- `Cargo.toml` `[package] repository` for the GitHub repo used by `self` commands.
+
 ## [0.2.0] — 2026-04-28
 
 ### Added

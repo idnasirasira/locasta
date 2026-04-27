@@ -4,6 +4,7 @@ version = "0.2.0"
 edition = "2021"
 description = "Minimal location-activity journal CLI"
 license = "MIT"
+repository = "https://github.com/idnasirasira/locasta"
 
 [dependencies]
 anyhow = "1.0"
@@ -12,7 +13,9 @@ clap = { version = "4.0", features = ["derive", "env"] }
 colored = "2.0"
 directories = "5.0"
 rusqlite = { version = "0.32", features = ["bundled"] }
+semver = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tabled = "0.15"
+ureq = "2.9"
 uuid = { version = "1.0", features = ["v4"] }

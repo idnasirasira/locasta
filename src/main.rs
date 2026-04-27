@@ -5,6 +5,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use colored::Colorize;
 use locasta::journal::{entries_to_json, open_db, Activity, Entry, Journal, Location};
+use locasta::update::{check_latest_release, ReleaseStatus};
 use tabled::settings::{object::Rows, Alignment, Format, Modify, Padding, Style};
 use tabled::{Table, Tabled};
 
@@ -57,6 +58,17 @@ enum Commands {
     Delete {
         id: String,
     },
+    /// Check for updates using GitHub Releases (see Cargo.toml `repository`)
+    #[command(name = "self", subcommand)]
+    SelfManage(SelfManageCmd),
+}
+
+#[derive(Subcommand)]
+enum SelfManageCmd {
+    /// Compare this binary to the latest GitHub release (read-only; needs network)
+    Check,
+    /// Print the release page and typical install commands (does not replace this binary)
+    Upgrade,
 }
 
 #[derive(Tabled)]
@@ -84,9 +96,91 @@ fn main() {
 
 fn run() -> Result<()> {
     let cli = Cli::parse();
-    let mut journal = open_db(cli.db)?;
-
     match cli.command {
+        Commands::SelfManage(sub) => self_manage(sub),
+        cmd => {
+            let mut journal = open_db(cli.db)?;
+            run_journal(&mut journal, cmd)
+        }
+    }
+}
+
+fn self_manage(cmd: SelfManageCmd) -> Result<()> {
+    let repo = env!("CARGO_PKG_REPOSITORY");
+    if repo.is_empty() {
+        anyhow::bail!(
+            "This build has no [package] repository URL. Add `repository = \"https://github.com/OWNER/REPO\"` to Cargo.toml to enable update checks."
+        );
+    }
+
+    let check = check_latest_release(repo, env!("CARGO_PKG_VERSION"))?;
+
+    match cmd {
+        SelfManageCmd::Check => {
+            println!("Current version: {}", check.current);
+            println!("Latest release: {} ({})", check.latest_tag, check.latest);
+            match check.status {
+                ReleaseStatus::UpToDate => {
+                    println!("{}", "You are on the latest published release.".green());
+                }
+                ReleaseStatus::NewerAvailable => {
+                    println!(
+                        "{}",
+                        format!(
+                            "A newer release is available: {} → open {}",
+                            check.latest_tag, check.release_url
+                        )
+                        .yellow()
+                    );
+                    println!(
+                        "Run `{}` for install hints.",
+                        "locasta self upgrade".bold()
+                    );
+                }
+                ReleaseStatus::AheadOfPublished => {
+                    println!(
+                        "{}",
+                        "This binary is newer than the latest GitHub release (dev / local build?)."
+                            .cyan()
+                    );
+                }
+            }
+        }
+        SelfManageCmd::Upgrade => {
+            println!("Latest release page:\n  {}", check.release_url);
+            println!("\nTypical updates from source:");
+            println!(
+                "  git pull && cargo install --path . {}",
+                "# from a clone of the repo".dimmed()
+            );
+            println!(
+                "\n{}",
+                "This command does not download or replace the binary automatically.".dimmed()
+            );
+            match check.status {
+                ReleaseStatus::NewerAvailable => {
+                    println!(
+                        "\n{}",
+                        "A newer version is published — use the release page or git pull + cargo install."
+                            .yellow()
+                    );
+                }
+                ReleaseStatus::UpToDate => {
+                    println!("\n{}", "You are already on the latest published version.".green());
+                }
+                ReleaseStatus::AheadOfPublished => {}
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn run_journal(journal: &mut Journal, cmd: Commands) -> Result<()> {
+    match cmd {
+        Commands::SelfManage(_) => {
+            unreachable!("self commands are handled before opening the database")
+        }
         Commands::Add {
             activity,
             location,
@@ -101,7 +195,7 @@ fn run() -> Result<()> {
             );
         }
         Commands::List { limit } => {
-            render_list(&journal, limit)?;
+            render_list(journal, limit)?;
         }
         Commands::Search { query } => {
             let hits = journal.search(&query)?;

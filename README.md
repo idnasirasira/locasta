@@ -19,6 +19,8 @@ cargo build --release
 ./target/release/locasta --help
 ```
 
+The `[package] repository` URL in `Cargo.toml` points at GitHub; **`locasta self check`** uses the public API to compare your binary version with the **latest published Release** (needs network). **`locasta self upgrade`** prints the release page and typical `git pull` / `cargo install` steps—it does **not** download or replace the binary.
+
 ## Usage
 
 **Add an entry** (time is captured automatically):
@@ -59,9 +61,16 @@ locasta delete a1b2c3d4
 locasta delete 550e8400-e29b-41d4-a716-446655440000
 ```
 
+**Check for a newer GitHub Release** (semver compare; requires at least one published release on the repo):
+
+```bash
+locasta self check
+locasta self upgrade
+```
+
 ## Stack
 
-Rust, `clap`, `chrono`, `uuid`, `rusqlite`, `serde`, `serde_json`, `tabled`, `anyhow`, `directories`, `colored`.
+Rust, `clap`, `chrono`, `uuid`, `rusqlite`, `serde`, `serde_json`, `semver`, `ureq`, `tabled`, `anyhow`, `directories`, `colored`.
 
 ## Developer docs
 

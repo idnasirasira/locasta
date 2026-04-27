@@ -1,6 +1,6 @@
 # Architecture & conventions
 
-Locasta is a small Rust CLI with a library crate (`src/lib.rs`) and a binary (`src/main.rs`). All persistence and domain types live under [`journal`](../src/journal/mod.rs); the binary only parses arguments, calls `journal`, and renders tables.
+Locasta is a small Rust CLI with a library crate (`src/lib.rs`) and a binary (`src/main.rs`). Persistence lives under [`journal`](../src/journal/mod.rs). Update checks live under [`update`](../src/update.rs) (GitHub Releases API). The binary parses arguments, opens the DB when needed, calls `journal`, and renders tables.
 
 ## Data flow
 
@@ -20,8 +20,9 @@ main.rs (clap)  →  journal::open_db(optional path)  →  Journal { Connection 
 
 | Path | Role |
 |------|------|
-| [`src/lib.rs`](../src/lib.rs) | Exposes `journal` as the public API for tests and embedding. |
-| [`src/main.rs`](../src/main.rs) | CLI: `Cli` / `Commands`, table output (`tabled`, `colored`). |
+| [`src/lib.rs`](../src/lib.rs) | Exposes `journal` and `update` for tests and embedding. |
+| [`src/main.rs`](../src/main.rs) | CLI: `Cli` / `Commands`, `self` (no DB), table output (`tabled`, `colored`). |
+| [`src/update.rs`](../src/update.rs) | GitHub `releases/latest`, semver compare, `repository` URL → owner/repo. |
 | [`journal/mod.rs`](../src/journal/mod.rs) | `Journal`, SQL, `fuzzy_match`, row mapping. |
 | [`journal/entry.rs`](../src/journal/entry.rs) | `Entry`, `Location`, `Activity` newtypes, `short_id()`. |
 | [`journal/paths.rs`](../src/journal/paths.rs) | `open_default()`, `open_db()`, path helpers. |
@@ -45,9 +46,10 @@ main.rs (clap)  →  journal::open_db(optional path)  →  Journal { Connection 
 ## Adding a subcommand
 
 1. Add a variant to `Commands` in `main.rs` with `clap` attributes and doc comments (they show in `--help`).
-2. Add a `match` arm: obtain or mutate `Journal` as needed.
-3. If the behavior is more than presentation, add a method on `Journal` (or a pure helper in `journal`) and keep SQL / domain rules there.
-4. Add a **unit test** under `#[cfg(test)]` in the relevant module when behavior is non-trivial.
+2. If the command **must not open SQLite** (e.g. `self`), handle it in `run()` before `open_db` and return early.
+3. Add a `match` arm: obtain or mutate `Journal` as needed.
+4. If the behavior is more than presentation, add a method on `Journal` (or a pure helper in `journal` / `update`) and keep SQL / HTTP rules there.
+5. Add a **unit test** under `#[cfg(test)]` in the relevant module when behavior is non-trivial.
 
 ## API docs locally
 

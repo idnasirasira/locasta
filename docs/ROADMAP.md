@@ -38,6 +38,7 @@ Pick work from **P1** first unless you have a strong reason not to.
 
 ## Done (reference)
 
+- **`locasta self check` / `self upgrade`** — GitHub Releases latest vs current semver; hints only (no binary self-replace).
 - Core CRUD: add, list (limit), fuzzy search, show, delete by short or full ID.
 - JSON **export** to stdout; list/search table shows notes (truncated in grid).
 - Optional DB path: `--db`, `LOCASTA_DB`, default platform data dir.
